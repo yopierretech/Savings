@@ -1,0 +1,407 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>התקציב שלי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;600&display=swap">
+<style>
+/* Layout: sticky month bar, one dominant "available this month" figure, then tabbed ledger sections in a single narrow column that widens to two columns on desktop. */
+:root{
+  --bg:#EEF3F2; --surface:#FFFFFF; --fg:#13242B; --muted:#5A6E75; --line:#D5E0DE;
+  --accent:#0B6E64; --accent-fg:#FFFFFF; --soft:#E1EEEC;
+  --pos:#17795A; --neg:#B23A2E; --warn:#8F6200;
+  --font-body:'Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-display:'Rubik','Heebo',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1618; --surface:#142126; --fg:#E6F0EE; --muted:#9BB0B0; --line:#25383D;
+    --accent:#4CC2B2; --accent-fg:#06201C; --soft:#173136;
+    --pos:#5CCB9E; --neg:#F08A7C; --warn:#E3B34A; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1618; --surface:#142126; --fg:#E6F0EE; --muted:#9BB0B0; --line:#25383D;
+  --accent:#4CC2B2; --accent-fg:#06201C; --soft:#173136;
+  --pos:#5CCB9E; --neg:#F08A7C; --warn:#E3B34A; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.5;
+  padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-weight:500}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:20px 12px}
+h1{font-family:var(--font-display);font-size:1.35rem;margin:0;font-weight:600}
+.months{display:flex;align-items:center;gap:6px}
+.months .label{min-width:9.5ch;text-align:center;font-weight:700}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:1.1rem}
+.icon-btn:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.status{font-size:.8rem;color:var(--muted)}
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:18px}
+.hero .lbl{color:var(--muted);font-size:.95rem}
+.hero .big{display:block;font-family:var(--font-display);font-weight:600;font-size:clamp(2.3rem,9vw,3.6rem);line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+.hero .big.neg{color:var(--neg)}
+.eq{margin:6px 0 0;color:var(--muted);font-size:.92rem}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:0}
+.figs div{border-top:2px solid var(--line);padding-top:8px;min-width:0}
+.figs dt{font-size:.82rem;color:var(--muted)}
+.figs dd{margin:0;font-size:1.2rem}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+nav.tabs{display:flex;gap:4px;margin-block:18px 14px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:500;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:820px){.grid.two{grid-template-columns:1fr 1fr}.grid .span{grid-column:1/-1}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.card h2{font-family:var(--font-display);font-size:1.05rem;margin:0 0 12px;font-weight:600}
+.hint{color:var(--muted);font-size:.86rem;margin:6px 0 0}
+.banner{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.banner p{margin:0;flex:1 1 240px;font-size:.92rem}
+.warn{background:var(--soft);border-inline-start:4px solid var(--warn);padding:10px 12px;border-radius:8px;margin:0 0 12px;font-size:.92rem}
+.warn.bad{border-inline-start-color:var(--neg)}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-bottom:14px}
+label.f{display:grid;gap:4px;font-size:.82rem;color:var(--muted);min-width:0}
+input[type=text],input[type=number],input[type=date],input[type=month],select{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg)}
+input[type=number]{direction:ltr;text-align:right}
+label.chk{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--fg);padding-block:9px}
+.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--accent);color:var(--accent-fg);font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.sm{padding:6px 10px;font-size:.85rem}
+.btn.del{background:transparent;color:var(--neg);border:1px solid var(--line);padding:5px 9px;font-size:.82rem}
+ul.rows{list-style:none;margin:0;padding:0}
+ul.rows li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:11px 0;border-top:1px solid var(--line)}
+ul.rows .main{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+ul.rows .sub{display:block;color:var(--muted);font-size:.82rem}
+.tag{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--accent);margin-inline-start:6px}
+.empty{color:var(--muted);padding:14px 0;margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{padding:9px 8px;text-align:start;border-top:1px solid var(--line);white-space:nowrap}
+th{font-size:.8rem;color:var(--muted);font-weight:500;border-top:0}
+tfoot td{font-weight:700}
+.bars{display:grid;gap:11px}
+.bar .meta{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;margin-bottom:3px}
+.bar .track{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);border-radius:99px}
+.inline-pay{display:flex;gap:6px;align-items:center}
+.inline-pay input{width:110px}
+.proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.proj b{display:block;font-size:1.3rem;font-family:var(--font-display);font-weight:600}
+.proj span{font-size:.82rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.bar .fill{transition:width .3s}}
+</style>
+
+<div class="wrap" id="app" dir="rtl" lang="he"></div>
+
+<script>
+(function(){
+'use strict';
+var CATS=['מגורים','מזון','תחבורה','חשבונות','בריאות','חינוך','בילויים','קניות','אחר'];
+var LS='budget-app-v1';
+var pad=function(n){return String(n).padStart(2,'0')};
+var now=new Date();
+var todayStr=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+var curMonth=todayStr.slice(0,7);
+var nf=new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS',maximumFractionDigits:0});
+var fmt=function(n){return nf.format(Math.round(n||0))};
+var uid=function(){return Math.random().toString(36).slice(2,9)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var sum=function(l){return l.reduce(function(a,e){return a+e.amount},0)};
+var monthLabel=function(m){var p=m.split('-');return new Date(+p[0],+p[1]-1,1).toLocaleDateString('he-IL',{month:'long',year:'numeric'})};
+var addMonths=function(m,k){var p=m.split('-');var d=new Date(+p[0],+p[1]-1+k,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+
+function sampleState(){
+  var m=curMonth;
+  return {sample:true,buffer:500,strategy:'aval',
+    income:[{id:uid(),name:'משכורת (דוגמה)',amount:12000,month:m,rec:true},{id:uid(),name:'עבודה צדדית (דוגמה)',amount:1500,month:m,rec:false}],
+    expenses:[
+      {id:uid(),desc:'שכר דירה (דוגמה)',cat:'מגורים',amount:4200,date:m+'-01',rec:true},
+      {id:uid(),desc:'סופר (דוגמה)',cat:'מזון',amount:2300,date:m+'-05',rec:false},
+      {id:uid(),desc:'דלק ותחבורה (דוגמה)',cat:'תחבורה',amount:650,date:m+'-03',rec:false},
+      {id:uid(),desc:'חשמל, מים, אינטרנט (דוגמה)',cat:'חשבונות',amount:780,date:m+'-10',rec:false},
+      {id:uid(),desc:'בילויים (דוגמה)',cat:'בילויים',amount:900,date:m+'-12',rec:false}],
+    debts:[
+      {id:uid(),name:'כרטיס אשראי (דוגמה)',balance:8500,apr:14.9,minPay:600},
+      {id:uid(),name:'הלוואה מהבנק (דוגמה)',balance:24000,apr:7.5,minPay:900},
+      {id:uid(),name:'הלוואה ממשפחה (דוגמה)',balance:3000,apr:0,minPay:250}],
+    goals:[{id:uid(),name:'קרן חירום (דוגמה)',target:15000,saved:3000,monthly:500,deadline:''},{id:uid(),name:'חופשה (דוגמה)',target:8000,saved:1200,monthly:400,deadline:addMonths(curMonth,10)}]};
+}
+function normalize(d){
+  d=d||{};
+  return {sample:!!d.sample,buffer:Number(d.buffer)||0,strategy:d.strategy==='snow'?'snow':'aval',
+    income:Array.isArray(d.income)?d.income:[],expenses:Array.isArray(d.expenses)?d.expenses:[],debts:Array.isArray(d.debts)?d.debts:[],goals:Array.isArray(d.goals)?d.goals:[]};
+}
+var S;
+try{var c=localStorage.getItem(LS);S=c?normalize(JSON.parse(c)):sampleState()}catch(e){S=sampleState()}
+var view={month:curMonth,tab:'sum'};
+
+/* ---------- calculation ---------- */
+function applies(e,m){var em=e.month||String(e.date).slice(0,7);return em===m||(e.rec&&em<m)}
+function order(debts,strat){
+  var a=debts.filter(function(d){return d.balance>0.005});
+  a.sort(strat==='snow'?function(x,y){return x.balance-y.balance}:function(x,y){return (y.apr-x.apr)||(x.balance-y.balance)});
+  return a;
+}
+function allocate(debts,budget,strat){
+  var o=order(debts,strat),owed={},pay={},intr={},rem=Math.max(0,budget);
+  o.forEach(function(d){intr[d.id]=d.balance*d.apr/1200;owed[d.id]=d.balance+intr[d.id];pay[d.id]=0});
+  o.forEach(function(d){var p=Math.min(d.minPay,owed[d.id],rem);pay[d.id]+=p;rem-=p});
+  var minTotal=o.reduce(function(a,d){return a+pay[d.id]},0);
+  o.forEach(function(d){var p=Math.min(owed[d.id]-pay[d.id],rem);pay[d.id]+=p;rem-=p});
+  return {o:o,pay:pay,intr:intr,owed:owed,left:rem,minPaid:minTotal};
+}
+function project(debts,budget,strat){
+  var ds=debts.map(function(d){return {id:d.id,balance:d.balance,apr:d.apr,minPay:d.minPay}}).filter(function(d){return d.balance>0.005});
+  if(!ds.length)return {months:0,interest:0};
+  if(budget<=0)return null;
+  var m=0,ti=0;
+  while(ds.length&&m<600){
+    var a=allocate(ds,budget,strat);
+    ds.forEach(function(d){var i=a.intr[d.id];ti+=i;d.balance=d.balance+i-a.pay[d.id]});
+    ds=ds.filter(function(d){return d.balance>0.5});m++;
+  }
+  return ds.length?null:{months:m,interest:ti};
+}
+function span(n){var y=Math.floor(n/12),m=n%12,p=[];if(y)p.push(y===1?'שנה':y+' שנים');if(m)p.push(m===1?'חודש':m+' חודשים');return p.join(' ו-')||'פחות מחודש'}
+
+/* ---------- persistence ---------- */
+var ref=null,saving=false,dirty=false,lastJSON='',timer=null,statusText='',loadT=null;
+function setStatus(t){statusText=t;var el=document.getElementById('st');if(el)el.textContent=t}
+function schedule(){
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(!ref){setStatus('נשמר בדפדפן הזה בלבד');return}
+  dirty=true;setStatus('שומר…');clearTimeout(timer);timer=setTimeout(flush,500);
+}
+function flush(){
+  if(!ref||saving||!dirty)return;
+  saving=true;dirty=false;lastJSON=JSON.stringify(S);
+  ref.set(JSON.parse(lastJSON)).then(function(){setStatus('נשמר')}).catch(function(){setStatus('השמירה נכשלה, הנתונים נשמרו בדפדפן')}).then(function(){saving=false;if(dirty)flush()});
+}
+function commit(){schedule();render()}
+function clearSample(){if(S.sample){S.income=[];S.expenses=[];S.debts=[];S.goals=[];S.sample=false}}
+
+/* ---------- render ---------- */
+function field(label,html){return '<label class="f">'+label+html+'</label>'}
+function render(){
+  var M=view.month;
+  var inc=S.income.filter(function(e){return applies(e,M)});
+  var exp=S.expenses.filter(function(e){return applies(e,M)});
+  var tI=sum(inc),tE=sum(exp),bal=tI-tE,tS=S.goals.reduce(function(a,g){return a+goalMonthly(g)},0),avail=bal-S.buffer-tS;
+  var alloc=allocate(S.debts,Math.max(0,avail),S.strategy);
+  var totalDebt=S.debts.reduce(function(a,d){return a+d.balance},0);
+  var h='';
+  h+='<header class="top"><div><h1>התקציב שלי</h1><span class="status" id="st">'+esc(statusText)+'</span></div>'
+   +'<div class="months"><button class="icon-btn" data-act="mprev" aria-label="חודש קודם">›</button><span class="label">'+monthLabel(M)+'</span><button class="icon-btn" data-act="mnext" aria-label="חודש הבא">‹</button></div></header>';
+  h+='<section class="hero"><div><span class="lbl">אפשר לשלם על חובות ב'+monthLabel(M)+'</span>'
+   +'<strong class="big'+(avail<0?' neg':'')+'">'+fmt(avail)+'</strong>'
+   +'<p class="eq">הכנסות '+fmt(tI)+' · פחות הוצאות '+fmt(tE)+' · פחות כרית '+fmt(S.buffer)+(tS>0?' · פחות חיסכון '+fmt(tS):'')+'</p></div>'
+   +'<dl class="figs"><div><dt>הכנסות</dt><dd class="num pos">'+fmt(tI)+'</dd></div><div><dt>הוצאות</dt><dd class="num">'+fmt(tE)+'</dd></div>'
+   +'<div><dt>יתרה לפני כרית</dt><dd class="num '+(bal<0?'neg':'pos')+'">'+fmt(bal)+'</dd></div><div><dt>סך החובות</dt><dd class="num">'+fmt(totalDebt)+'</dd></div></dl></section>';
+  var tabs=[['sum','סיכום'],['inc','הכנסות'],['exp','הוצאות'],['debt','חובות'],['sav','חיסכון']];
+  h+='<nav class="tabs" role="tablist">'+tabs.map(function(t){return '<button role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(view.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</nav>';
+  if(S.sample)h+='<div class="banner"><p>אלה נתוני דוגמה כדי להראות איך זה עובד. הוספת רשומה ראשונה תמחק אותם.</p><button class="btn ghost sm" data-act="clear">התחל מאפס</button></div>';
+  if(view.tab==='sum')h+=tabSummary(M,exp,tE,avail,alloc);
+  if(view.tab==='inc')h+=tabIncome(M,inc);
+  if(view.tab==='exp')h+=tabExpenses(M,exp);
+  if(view.tab==='debt')h+=tabDebts(M,avail,alloc);
+  if(view.tab==='sav')h+=tabSavings(M,avail);
+  document.getElementById('app').innerHTML=h;
+}
+function tabSummary(M,exp,tE,avail,alloc){
+  var h='<div class="grid two">';
+  h+='<div class="card span"><h2>תוכנית תשלום לחודש</h2>';
+  h+='<div class="grid two" style="margin-bottom:12px">'
+   +field('כרית: כמה אני שומר בצד כל חודש (₪)','<input type="number" id="buf" inputmode="decimal" step="any" min="0" value="'+S.buffer+'">')
+   +field('סדר תשלום על חובות','<select id="strat"><option value="aval"'+(S.strategy==='aval'?' selected':'')+'>קודם הריבית הגבוהה ביותר (חוסך הכי הרבה)</option><option value="snow"'+(S.strategy==='snow'?' selected':'')+'>קודם החוב הקטן ביותר (סגירה מהירה של חובות)</option></select>')
+   +'</div>';
+  if(!S.debts.length){h+='<p class="empty">עוד לא הוספת חובות. אפשר להוסיף בלשונית חובות.</p>'}
+  else if(avail<=0){h+='<p class="warn bad">ב'+monthLabel(M)+' אין סכום פנוי לתשלום חובות. ההוצאות, הכרית והחיסכון גבוהים מההכנסות ב-'+fmt(-avail)+'.</p>'}
+  else{
+    var mins=order(S.debts,S.strategy).reduce(function(a,d){return a+d.minPay},0);
+    if(mins>avail+0.5)h+='<p class="warn bad">סך התשלומים המינימליים הוא '+fmt(mins)+', והסכום הפנוי הוא '+fmt(avail)+'. חסרים '+fmt(mins-avail)+' כדי לעמוד בכולם. כדאי להקטין הוצאות או כרית, או לדבר עם הנושה על פריסה.</p>';
+  }
+  if(S.debts.length&&alloc.o.length){
+    h+='<div class="tablewrap"><table><thead><tr><th>חוב</th><th>יתרה</th><th>ריבית החודש</th><th>תשלום מומלץ</th><th>יתרה אחרי</th></tr></thead><tbody>';
+    var tp=0;
+    alloc.o.forEach(function(d,i){
+      var p=alloc.pay[d.id];tp+=p;
+      var extra=p>d.minPay+0.5;
+      h+='<tr><td>'+esc(d.name)+(i===0?'<span class="tag">יעד</span>':'')+(extra?'<span class="tag">כולל תשלום נוסף</span>':'')+'</td><td class="num">'+fmt(d.balance)+'</td><td class="num">'+fmt(alloc.intr[d.id])+'</td><td class="num"><b>'+fmt(p)+'</b></td><td class="num">'+fmt(Math.max(0,alloc.owed[d.id]-p))+'</td></tr>';
+    });
+    h+='</tbody><tfoot><tr><td colspan="3">סך הכול לתשלום החודש</td><td class="num">'+fmt(tp)+'</td><td></td></tr></tfoot></table></div>';
+    if(alloc.left>0.5)h+='<p class="hint">נשארו '+fmt(alloc.left)+' ללא חוב לשלם עליו.</p>';
+  }
+  h+='<p class="hint">התשלומים לחובות הם בנפרד מההוצאות שהזנת. אל תרשום את החזרי החובות גם בהוצאות כדי לא לספור אותם פעמיים.</p></div>';
+  h+='<div class="card span"><h2>הוצאות לפי קטגוריה</h2>';
+  if(!exp.length)h+='<p class="empty">אין הוצאות ב'+monthLabel(M)+'.</p>';
+  else{
+    var by={};exp.forEach(function(e){by[e.cat]=(by[e.cat]||0)+e.amount});
+    var rows=Object.keys(by).map(function(k){return [k,by[k]]}).sort(function(a,b){return b[1]-a[1]});
+    var mx=rows[0][1];
+    h+='<div class="bars">'+rows.map(function(r){return '<div class="bar"><div class="meta"><span>'+esc(r[0])+'</span><span class="num">'+fmt(r[1])+' · '+Math.round(r[1]/tE*100)+'%</span></div><div class="track"><div class="fill" style="width:'+(r[1]/mx*100).toFixed(1)+'%"></div></div></div>'}).join('')+'</div>';
+  }
+  return h+'</div></div>';
+}
+function tabIncome(M,inc){
+  var h='<div class="grid two"><div class="card"><h2>הוספת הכנסה</h2><form class="add" data-form="inc" style="grid-template-columns:1fr">'
+   +field('מקור ההכנסה','<input type="text" name="name" required maxlength="60" placeholder="למשל: משכורת">')
+   +field('סכום (₪)','<input type="number" name="amount" required inputmode="decimal" step="any" min="0.01">')
+   +field('חודש','<input type="month" name="month" required value="'+M+'">')
+   +'<label class="chk"><input type="checkbox" name="rec"> חוזרת כל חודש</label><button class="btn" type="submit">הוסף הכנסה</button></form></div>';
+  h+='<div class="card"><h2>הכנסות ב'+monthLabel(M)+'</h2>';
+  if(!inc.length)h+='<p class="empty">אין הכנסות לחודש הזה.</p>';
+  else h+='<ul class="rows">'+inc.map(function(e){return '<li><span class="main">'+esc(e.name)+(e.rec?'<span class="tag">חודשית</span>':'')+'</span><span class="num pos">'+fmt(e.amount)+'</span><button class="btn del" data-act="del-inc" data-id="'+e.id+'" aria-label="מחק '+esc(e.name)+'">מחק</button></li>'}).join('')+'</ul><p class="hint">מחיקה של הכנסה חודשית מסירה אותה מכל החודשים.</p>';
+  return h+'</div></div>';
+}
+function tabExpenses(M,exp){
+  var dflt=todayStr.slice(0,7)===M?todayStr:M+'-01';
+  var h='<div class="grid two"><div class="card"><h2>הוספת הוצאה</h2><form class="add" data-form="exp" style="grid-template-columns:1fr">'
+   +field('על מה','<input type="text" name="desc" required maxlength="60" placeholder="למשל: סופר">')
+   +field('קטגוריה','<select name="cat">'+CATS.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select>')
+   +field('סכום (₪)','<input type="number" name="amount" required inputmode="decimal" step="any" min="0.01">')
+   +field('תאריך','<input type="date" name="date" required value="'+dflt+'">')
+   +'<label class="chk"><input type="checkbox" name="rec"> קבועה כל חודש (שכר דירה, ארנונה…)</label><button class="btn" type="submit">הוסף הוצאה</button></form></div>';
+  h+='<div class="card"><h2>הוצאות ב'+monthLabel(M)+'</h2>';
+  if(!exp.length)h+='<p class="empty">אין הוצאות לחודש הזה.</p>';
+  else{
+    var l=exp.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
+    h+='<ul class="rows">'+l.map(function(e){return '<li><span class="main">'+esc(e.desc)+(e.rec?'<span class="tag">קבועה</span>':'')+'<span class="sub">'+esc(e.cat)+' · '+new Date(e.date+'T00:00:00').toLocaleDateString('he-IL',{day:'numeric',month:'short'})+'</span></span><span class="num">'+fmt(e.amount)+'</span><button class="btn del" data-act="del-exp" data-id="'+e.id+'" aria-label="מחק '+esc(e.desc)+'">מחק</button></li>'}).join('')+'</ul><p class="hint">מחיקה של הוצאה קבועה מסירה אותה מכל החודשים.</p>';
+  }
+  return h+'</div></div>';
+}
+function tabDebts(M,avail,alloc){
+  var budget=Math.max(0,avail),other=S.strategy==='aval'?'snow':'aval';
+  var h='<div class="grid two"><div class="card"><h2>הוספת חוב</h2><form class="add" data-form="debt" style="grid-template-columns:1fr">'
+   +field('שם החוב','<input type="text" name="name" required maxlength="60" placeholder="למשל: כרטיס אשראי">')
+   +field('יתרה לתשלום (₪)','<input type="number" name="balance" required inputmode="decimal" step="any" min="0.01">')
+   +field('ריבית שנתית (%)','<input type="number" name="apr" required inputmode="decimal" step="any" min="0" value="0">')
+   +field('תשלום חודשי מינימלי (₪)','<input type="number" name="minPay" required inputmode="decimal" step="any" min="0" value="0">')
+   +'<button class="btn" type="submit">הוסף חוב</button></form></div>';
+  h+='<div class="card"><h2>החובות שלי</h2>';
+  if(!S.debts.length)h+='<p class="empty">אין חובות רשומים.</p>';
+  else h+='<ul class="rows">'+S.debts.map(function(d){return '<li><span class="main">'+esc(d.name)+'<span class="sub">ריבית '+d.apr+'% · מינימום '+fmt(d.minPay)+' בחודש</span></span><span class="num">'+fmt(d.balance)+'</span>'
+    +'<span class="inline-pay"><input type="number" id="pay-'+d.id+'" inputmode="decimal" step="any" min="0" placeholder="שילמתי ₪" aria-label="סכום ששולם על '+esc(d.name)+'"><button class="btn ghost sm" data-act="pay" data-id="'+d.id+'">עדכן יתרה</button></span>'
+    +'<button class="btn del" data-act="del-debt" data-id="'+d.id+'" aria-label="מחק '+esc(d.name)+'">מחק</button></li>'}).join('')+'</ul><p class="hint">אחרי שמשלמים בפועל, רשמו את הסכום ויתרת החוב תקטן.</p>';
+  h+='</div>';
+  h+='<div class="card span"><h2>מתי אסיים לשלם?</h2>';
+  var p=project(S.debts,budget,S.strategy);
+  if(!S.debts.length||!order(S.debts,S.strategy).length)h+='<p class="empty">אין חובות פתוחים.</p>';
+  else if(!p)h+='<p class="warn bad">בסכום הפנוי הנוכחי ('+fmt(budget)+' בחודש) החובות לא נסגרים בתוך 50 שנה. כדי לראות סגירה צריך לפנות יותר כסף לחובות כל חודש.</p>';
+  else{
+    var q=project(S.debts,budget,other);
+    h+='<div class="proj"><div><b>'+span(p.months)+'</b><span>עד סגירת כל החובות</span></div><div><b>'+monthLabel(addMonths(M,p.months))+'</b><span>חודש סיום משוער</span></div><div><b>'+fmt(p.interest)+'</b><span>ריבית שתשולם בדרך</span></div></div>';
+    if(q)h+='<p class="hint">בשיטה השנייה ('+(other==='snow'?'קודם החוב הקטן':'קודם הריבית הגבוהה')+'): '+span(q.months)+' וריבית של '+fmt(q.interest)+'.</p>';
+    h+='<p class="hint">החישוב מניח שתשלמו '+fmt(budget)+' כל חודש, כמו הסכום הפנוי של '+monthLabel(M)+'.</p>';
+  }
+  return h+'</div></div>';
+}
+
+function goalMonthly(g){var r=g.target-g.saved;return r>0?Math.min(g.monthly||0,r):0}
+function monthsBetween(a,b){var x=a.split('-'),y=b.split('-');return (+y[0]-+x[0])*12+(+y[1]-+x[1])}
+function tabSavings(M,avail){
+  var tot=S.goals.reduce(function(a,g){return a+goalMonthly(g)},0);
+  var h='<div class="grid two"><div class="card"><h2>הוספת יעד חיסכון</h2><form class="add" data-form="goal" style="grid-template-columns:1fr">'
+   +field('שם היעד','<input type="text" name="name" required maxlength="60" placeholder="למשל: קרן חירום">')
+   +field('סכום היעד (₪)','<input type="number" name="target" required inputmode="decimal" step="any" min="0.01">')
+   +field('כבר חסכתי (₪)','<input type="number" name="saved" inputmode="decimal" step="any" min="0" value="0">')
+   +field('הפקדה חודשית מתוכננת (₪)','<input type="number" name="monthly" inputmode="decimal" step="any" min="0" value="0">')
+   +field('להשיג עד חודש (לא חובה)','<input type="month" name="deadline">')
+   +'<button class="btn" type="submit">הוסף יעד</button></form>'
+   +'<p class="hint">ההפקדות החודשיות מופחתות מהסכום הפנוי לחובות, כלומר החיסכון נלקח לפני התשלום הנוסף על חובות.</p></div>';
+  h+='<div class="card"><h2>היעדים שלי</h2>';
+  if(!S.goals.length)h+='<p class="empty">עוד אין יעדי חיסכון.</p>';
+  else{
+    h+='<p class="hint" style="margin:0 0 6px">סך ההפקדות החודשיות: <b class="num">'+fmt(tot)+'</b></p><ul class="rows">';
+    S.goals.forEach(function(g){
+      var rem=g.target-g.saved,pct=Math.max(0,Math.min(100,g.saved/g.target*100)),note='';
+      if(rem<=0)note='<span class="pos">היעד הושג</span>';
+      else{
+        if(g.monthly>0){var n=Math.ceil(rem/g.monthly);note='בהפקדה של '+fmt(g.monthly)+' בחודש תגיע ליעד תוך '+span(n)+' ('+monthLabel(addMonths(curMonth,n))+')'}
+        else note='לא הוגדרה הפקדה חודשית';
+        if(g.deadline){
+          var left=Math.max(1,monthsBetween(curMonth,g.deadline)),need=rem/left;
+          note+='<br>'+(g.monthly+0.5>=need?'<span class="pos">מספיק עד '+monthLabel(g.deadline)+'</span>':'<span class="neg">כדי להספיק עד '+monthLabel(g.deadline)+' צריך להפקיד '+fmt(need)+' בחודש</span>');
+        }
+      }
+      h+='<li><span class="main">'+esc(g.name)+'<span class="sub">'+fmt(g.saved)+' מתוך '+fmt(g.target)+' · '+Math.round(pct)+'%</span>'
+       +'<div class="bar" style="margin-top:6px"><div class="track"><div class="fill" style="width:'+pct.toFixed(1)+'%"></div></div></div>'
+       +'<span class="sub" style="margin-top:6px">'+note+'</span></span>'
+       +'<span class="inline-pay"><input type="number" id="dep-'+g.id+'" inputmode="decimal" step="any" min="0" placeholder="הפקדתי ₪" aria-label="סכום שהופקד ליעד '+esc(g.name)+'"><button class="btn ghost sm" data-act="dep" data-id="'+g.id+'">עדכן</button></span>'
+       +'<button class="btn del" data-act="del-goal" data-id="'+g.id+'" aria-label="מחק '+esc(g.name)+'">מחק</button></li>';
+    });
+    h+='</ul><p class="hint">אחרי שמפקידים בפועל, רשמו את הסכום והיתרה שנחסכה תתעדכן.</p>';
+  }
+  return h+'</div></div>';
+}
+
+/* ---------- events ---------- */
+var app=document.getElementById('app');
+app.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-act]');if(!b)return;
+  var a=b.dataset.act,id=b.dataset.id;
+  if(a==='tab'){view.tab=b.dataset.v;render();return}
+  if(a==='mprev'){view.month=addMonths(view.month,-1);render();return}
+  if(a==='mnext'){view.month=addMonths(view.month,1);render();return}
+  if(a==='clear'){S.income=[];S.expenses=[];S.debts=[];S.goals=[];S.sample=false;commit();return}
+  if(a==='del-inc'){S.income=S.income.filter(function(e){return e.id!==id});commit();return}
+  if(a==='del-exp'){S.expenses=S.expenses.filter(function(e){return e.id!==id});commit();return}
+  if(a==='del-debt'){S.debts=S.debts.filter(function(e){return e.id!==id});commit();return}
+  if(a==='del-goal'){S.goals=S.goals.filter(function(e){return e.id!==id});commit();return}
+  if(a==='dep'){
+    var di=document.getElementById('dep-'+id),dv=Number(di&&di.value);
+    if(!(dv>0))return;
+    S.goals.forEach(function(g){if(g.id===id)g.saved=Math.round((g.saved+dv)*100)/100});
+    commit();return;
+  }
+  if(a==='pay'){
+    var inp=document.getElementById('pay-'+id),v=Number(inp&&inp.value);
+    if(!(v>0))return;
+    S.debts.forEach(function(d){if(d.id===id)d.balance=Math.max(0,Math.round((d.balance-v)*100)/100)});
+    S.debts=S.debts.filter(function(d){return d.balance>0.005});
+    commit();
+  }
+});
+app.addEventListener('change',function(ev){
+  var t=ev.target;
+  if(t.id==='buf'){S.buffer=Math.max(0,Number(t.value)||0);commit()}
+  if(t.id==='strat'){S.strategy=t.value==='snow'?'snow':'aval';commit()}
+});
+app.addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var f=ev.target,k=f.dataset.form,fd=new FormData(f);
+  clearSample();
+  if(k==='inc'){S.income.push({id:uid(),name:String(fd.get('name')).trim(),amount:Number(fd.get('amount')),month:String(fd.get('month')),rec:fd.get('rec')==='on'})}
+  if(k==='exp'){var dt=String(fd.get('date'));S.expenses.push({id:uid(),desc:String(fd.get('desc')).trim(),cat:String(fd.get('cat')),amount:Number(fd.get('amount')),date:dt,rec:fd.get('rec')==='on'});if(dt.slice(0,7)!==view.month&&fd.get('rec')!=='on')view.month=dt.slice(0,7)}
+  if(k==='goal'){S.goals.push({id:uid(),name:String(fd.get('name')).trim(),target:Number(fd.get('target')),saved:Number(fd.get('saved'))||0,monthly:Number(fd.get('monthly'))||0,deadline:String(fd.get('deadline')||'')})}
+  if(k==='debt'){S.debts.push({id:uid(),name:String(fd.get('name')).trim(),balance:Number(fd.get('balance')),apr:Number(fd.get('apr'))||0,minPay:Number(fd.get('minPay'))||0})}
+  commit();
+});
+
+render();
+setStatus('נשמר בדפדפן הזה בלבד');
+document.getElementById('st').textContent=statusText;
+
+/* ---------- shared storage (private per person), falls back to the browser ---------- */
+(async function(){
+  try{
+    if(!window.claude||!window.claude.use)return;
+    var user=await window.claude.use('user'),db=await window.claude.use('db');
+    var id=user&&await user.id();
+    if(!db||!id)return;
+    ref=db.doc('data/users/'+id+'/finance');
+    setStatus('מתחבר לשמירה…');
+    loadT=setTimeout(function(){setStatus('אין חיבור לשמירה כרגע, מוצגים נתונים מהדפדפן')},10000);
+    ref.onSnapshot(function(snap){
+      clearTimeout(loadT);
+      if(snap.exists&&!dirty&&!saving){
+        var d=snap.data(),j=JSON.stringify(d);
+        if(j!==lastJSON){S=normalize(JSON.parse(j));lastJSON=j;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}
+      }
+      if(!dirty&&!saving)setStatus('נשמר');
+    },function(){clearTimeout(loadT);ref=null;setStatus('נשמר בדפדפן הזה בלבד')});
+  }catch(e){ref=null}
+})();
+})();
+</script>
+
+</body></html>
